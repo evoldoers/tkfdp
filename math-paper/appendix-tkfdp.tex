@@ -2508,16 +2508,17 @@ The M-steps follow the standard GTR / F81-on-DP forms from
 \emph{Archetype stationaries $\eqm^{(k)}$.} With
 $V'[k, a] = V[k, a] + \sum_i U[k, i, a]$ (start-plus-entry count for
 state $a$) and $r_k[a] = \sum_{b \ne a} \exch[a, b]\, W[k, b]$
-(exchangeability-weighted opportunity), iterate
+(exchangeability-weighted opportunity), set
 \begin{equation}
   \eqm^{(k)}[a] \;\leftarrow\; \frac{V'[k, a] + \alpha_{\text{prior}} - 1}
-                                    {V_\bullet[k] + \sigma_k \cdot r_k[a]},
-  \qquad \sigma_k\ \text{chosen so that } \sum_a \eqm^{(k)}[a] = 1,
+                                    {r_k[a] + \lambda_k},
+  \qquad \lambda_k\ \text{chosen so that } \sum_a \eqm^{(k)}[a] = 1,
   \label{eq:arch-Mstep-pi}
 \end{equation}
-where $V_\bullet[k] = \sum_a V[k, a]$ and $\sigma_k$ is the unique
-positive root of a monotone one-dimensional equation solved by a few
-Newton iterations. This is the standard GTR $\eqm$ update with
+where $\lambda_k$ is the Lagrange multiplier of the normalisation
+constraint: the unique root in $\lambda_k > -\min_a r_k[a]$ of a monotone
+one-dimensional equation, solved by a few Newton iterations. This is the
+standard GTR $\eqm$ update at fixed exchangeabilities $\exch$, with
 Dirichlet$(\alpha_{\text{prior}})$ pseudocounts on $\eqm^{(k)}$. The
 MAP numerator $V'[k, a] + \alpha_{\text{prior}} - 1$ is negative for
 under-observed states when $\alpha_{\text{prior}} < 1$; we clamp both
@@ -2754,11 +2755,12 @@ non-identical variational bounds --- the Categorical posterior is
 correct for the per-column emission model, and the GTR Newton update
 is correct for the compound-CTMC trajectory model --- and their
 composition is \emph{not} a monotone EM step on any single objective.
-The overall procedure has a fixed point at the true maximum-likelihood
-solution in the F81 limit (where the residue-count tensor $N$ captures
-all the trajectory information the HR sufficient statistics do); away
-from F81 the two objectives share stationary points but reach them
-along different paths. Empirically the composition converges within
+At a fixed point of the procedure, each $\eqm^{(k)}$ is stationary for the
+trajectory objective given the assignment $\hat\arch$, but $\hat\arch$
+itself need not maximise that objective, so convergence to a
+maximum-likelihood solution is not guaranteed. This is also the case when
+the residue process is F81, since $N$ does not record the dwell times on
+which the trajectory likelihood depends. Empirically the composition converges within
 the K=4 top-1000 Pfam configuration used throughout this paper.
 
 \paragraph{Cluster-level HR pass algorithm.}
@@ -5585,13 +5587,28 @@ and the posterior is the strict closed-form Dirichlet
     \pi^{(c)} \mid N^{(c)} \;\sim\;
     \mathrm{Dirichlet}\bigl(\kappa_\pi \bar\pi + N^{(c)}\bigr).
 \]
-In the EM/VBEM setting the augmentation is replaced by its
-conditional expectation: each proposal contributes $\pi^{(c)}(y)$ to
-$E[N^{(c)}_y]$ regardless of which destination was proposed. The
-Dirichlet update is then a fixed-point iteration whose limit is the
-conjugate posterior under the conditional augmentation. The
+In the EM/VBEM setting the augmentation is replaced by its expectation
+conditional on the substitution history. Accepted proposals contribute
+their observed destinations, and only the rejected proposals are imputed:
+for a singleton class ($\Delta H_s = 0$), rejected proposals of $y' \neq y$
+occur from state $x$ at rate $\eta_s S_{xy'}(1 - \pi^{(c)}(y'))$ and each
+has secret destination $y$ with probability
+$\pi^{(c)}(y)/(1 - \pi^{(c)}(y'))$, so
+\[
+    E[N^{(c)}_y] \;=\; N^{\mathrm{acc}}_y
+      + \pi^{(c)}(y) \sum_{b,s} \eta_s \sum_x T^{(b,s)}_x
+        \sum_{y' \neq x, y} S_{xy'},
+\]
+where $N^{\mathrm{acc}}_y$ is the expected number of substitutions into $y$
+and the sum runs over branches $b$ and sites $s$ of class $c$. Since the
+right-hand side depends on $\pi^{(c)}$, the Dirichlet update is iterated
+to a fixed point. With the posterior mean as the update, that fixed point is
+the maximum a posteriori estimate of $\pi^{(c)}$, given the bridge
+expectations, under a $\mathrm{Dirichlet}(\kappa_\pi \bar\pi + 1)$ prior; it
+is a point estimate, not the posterior distribution of $\pi^{(c)}$. The
 new-class integral $\int \mathcal{L}_{\text{site}}(s; \pi')\, G_0(d\pi')$
-is the analytic ratio of multivariate Beta functions
+is approximated, with the augmented counts held fixed, by the ratio of
+multivariate Beta functions
 $B(\kappa_\pi \bar\pi + N^{(c)}) / B(\kappa_\pi \bar\pi)$.
 
 \paragraph{Gamma--Poisson conjugacy for $\eta_s$.} The F81
