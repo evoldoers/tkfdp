@@ -604,9 +604,17 @@ examples (L-TKF, TKFST, TKFStack, TKF-Genome).
 }
 \input{tkf-mixdom/tkf/algebraic-distillation.tex}
 \input{tkf-mixdom/tkf/svb-convergence-mixdom.tex}
-\input{tkf-mixdom/tkf/varanc-vbem.tex}
-\input{tkf-mixdom/tkf/varanc-presence-mixdom.tex}
 \input{tkf-mixdom/tkf/partition-recon.tex}
+% toplevel-composition.tex cross-references the general epsilon-elimination
+% of grammar-elaboration.tex, which this document includes and the
+% standalone MixDom paper does not; the flag gates that one reference.
+\newcommand\HASGRAMMARELAB{1}
+% Guarded: the file lands here only once the tkf-mixdom submodule pointer
+% is bumped to a commit containing it. Without the guard this document
+% fails to build in the interim.
+\IfFileExists{tkf-mixdom/tkf/toplevel-composition.tex}{%
+  \input{tkf-mixdom/tkf/toplevel-composition.tex}}{%
+  \typeout{NOTE: toplevel-composition.tex absent; bump the tkf-mixdom submodule.}}
 \input{tkf-mixdom/tkf/grammar-elaboration.tex}
 % recursive.tex (1230 lines) is the long recursive-grammar
 % appendix from the TKF paper. It \newcommand's roughly 20 macros
